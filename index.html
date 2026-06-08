@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Quiz Game – Jogador</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .card {
+      max-width: 420px;
+    }
+
+    .ans-btn {
+      font-size: 1rem;
+    }
+
+    /* ── Avatar picker ── */
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+      margin: 0.8rem 0;
+    }
+
+    .avatar-opt {
+      font-size: 1.9rem;
+      padding: 0.35rem;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+
+    .avatar-opt:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: scale(1.1);
+    }
+
+    .avatar-opt.selected {
+      border-color: var(--accent2);
+      background: rgba(168, 85, 247, 0.2);
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.3);
+    }
+
+    /* ── Floating controls (music + track selector) ── */
+    .music-float {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 99;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .music-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 50%;
+      width: 46px;
+      height: 46px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .music-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(1.08);
+    }
+
+    .music-track-select {
+      background: rgba(20, 10, 40, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.35rem 0.5rem;
+      outline: none;
+      cursor: pointer;
+      max-width: 130px;
+    }
+
+    .music-track-select option {
+      background: #1a1030;
+    }
+
+    /* ── Secret host button ── */
+    #secret-zone {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 48px;
+      height: 48px;
+      z-index: 200;
+      cursor: default;
+    }
+
+    /* Password modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: rgba(20, 10, 40, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem 1.5rem;
+      width: 90%;
+      max-width: 320px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .modal-box h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .modal-box input {
+      text-align: center;
+      letter-spacing: 6px;
+      font-size: 1.4rem;
+    }
+
+    .modal-error {
+      color: #f87171;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+      margin-top: 0.3rem;
+    }
+
+    /* ── Waiting / result avatar ── */
+    .waiting-avatar {
+      font-size: 3rem;
+      text-align: center;
+      margin: 0.3rem 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Floating music controls ── -->
+  <div class="music-float">
+    <button class="music-btn" id="btn-theme" title="Alternar Modo Escuro/Claro">☀️</button>
+    <select class="music-track-select" id="music-track-select" title="Selecionar trilha"></select>
+    <button class="music-btn" id="btn-music" title="Tocar música">🎵</button>
+  </div>
+  <audio id="bg-music" loop></audio>
+
+  <!-- ── Secret host zone (top-right invisible tap) ── -->
+  <div id="secret-zone" title=""></div>
+
+  <!-- ── Password modal ── -->
+  <div class="modal-overlay" id="secret-modal">
+    <div class="modal-box">
+      <h2>🔐 Acesso Host</h2>
+      <input type="password" id="secret-input" placeholder="Senha" maxlength="10" autocomplete="off" />
+      <p class="modal-error" id="secret-error"></p>
+      <button class="btn btn-primary" id="secret-confirm" style="margin-top:0.6rem;">Confirmar</button>
+      <button class="btn btn-outline" id="secret-cancel" style="margin-top:0.4rem;">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- ═══ JOIN SCREEN ═══ -->
+  <div id="screen-join" class="screen active card">
+    <h1>🎮 Quiz Game</h1>
+    <p class="sub">Escolha seu avatar, PIN e nome</p>
+
+    <h3 style="margin-bottom:0.4rem;">Seu Avatar</h3>
+    <div class="avatar-grid" id="avatar-grid"></div>
+
+    <hr class="divider" />
+
+    <input type="number" id="input-pin" placeholder="PIN de 4 dígitos" maxlength="4" inputmode="numeric"
+      pattern="[0-9]*" autocomplete="off" />
+    <input type="text" id="input-name" placeholder="Seu nome *" maxlength="20" autocomplete="off" required />
+
+    <button class="btn btn-primary" id="btn-join">Entrar no Jogo</button>
+    <p class="sub" id="join-error" style="color:#f87171; min-height:1.2em;"></p>
+  </div>
+
+  <!-- ═══ WAITING SCREEN ═══ -->
+  <div id="screen-waiting" class="screen card">
+    <h1>✅ Você entrou!</h1>
+    <div class="waiting-avatar" id="waiting-avatar">🙂</div>
+    <div class="waiting-icon">⏳</div>
+    <h2 id="waiting-name">Olá, Jogador!</h2>
+    <p class="sub">Aguardando o host iniciar o jogo…</p>
+  </div>
+
+  <!-- ═══ QUESTION SCREEN ═══ -->
+  <div id="screen-question" class="screen card">
+    <div class="timer-wrap">
+      <div class="timer-label" id="p-timer-label" aria-live="polite">⏱ 20s</div>
+      <div class="timer-bar-bg">
+        <div class="timer-bar" id="p-timer-bar" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="powerups-container" id="powerups-container"
+      style="display:none; gap: 0.5rem; justify-content: center; margin-bottom: 1rem;">
+      <button class="btn-powerup btn-sm" id="btn-powerup-5050" title="Elimina 2 alternativas erradas">🪄 50/50</button>
+      <button class="btn-powerup btn-sm" id="btn-powerup-2x" title="Dobro de pontos nesta questão">⭐ 2x Pontos</button>
+    </div>
+
+    <div class="question-text" id="p-q-text" aria-live="polite">Carregando…</div>
+    <div class="answers-grid" id="answers-grid">
+      <button class="ans-btn" data-ans="A" id="btn-a" aria-label="Alternativa A"><span class="letter"
+          aria-hidden="true">A</span><span id="opt-a-text"></span></button>
+      <button class="ans-btn" data-ans="B" id="btn-b" aria-label="Alternativa B"><span class="letter"
+          aria-hidden="true">B</span><span id="opt-b-text"></span></button>
+      <button class="ans-btn" data-ans="C" id="btn-c" aria-label="Alternativa C"><span class="letter"
+          aria-hidden="true">C</span><span id="opt-c-text"></span></button>
+      <button class="ans-btn" data-ans="D" id="btn-d" aria-label="Alternativa D"><span class="letter"
+          aria-hidden="true">D</span><span id="opt-d-text"></span></button>
+    </div>
+
+    <!-- Add reactions bar -->
+    <div class="reactions-bar" id="reactions-bar">
+      <button class="btn-react" data-emoji="😂">😂</button>
+      <button class="btn-react" data-emoji="😱">😱</button>
+      <button class="btn-react" data-emoji="🤔">🤔</button>
+      <button class="btn-react" data-emoji="🔥">🔥</button>
+      <button class="btn-react" data-emoji="👏">👏</button>
+    </div>
+  </div>
+
+  <!-- ═══ ANSWERED SCREEN ═══ -->
+  <div id="screen-answered" class="screen card">
+    <div class="feedback-wrap">
+      <div class="feedback-icon" id="feedback-icon">✅</div>
+      <div class="feedback-text" id="feedback-text">Resposta enviada!</div>
+      <p class="sub" style="margin-top:0.5rem;">Aguardando o host avançar…</p>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS SCREEN ═══ -->
+  <div id="screen-results" class="screen card">
+    <h1>📊 Resultado</h1>
+    <p class="sub">Sua pontuação atual</p>
+    <div style="text-align:center; margin: 1rem 0;">
+      <span style="font-size:3rem; font-weight:900; background:linear-gradient(135deg,#c084fc,#818cf8);
+                   -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;"
+        id="p-score">0</span>
+      <span style="font-size:1.2rem; color:var(--muted); font-weight:700;"> pts</span>
+    </div>
+
+    <!-- EXPLANATION BOX -->
+    <div id="p-explanation-box"
+      style="display:none; background:rgba(255,255,255,0.05); padding:1rem; border-radius:12px; margin-bottom:1rem; border:1px solid var(--border);">
+      <h3 style="font-size:0.9rem; margin-bottom:0.4rem; color:var(--accent2);">💡 Por que?</h3>
+      <p id="p-explanation-text" style="font-size:0.9rem; line-height:1.4;"></p>
+    </div>
+
+    <p class="sub" id="p-rank-text">Aguardando próxima pergunta…</p>
+  </div>
+
+  <!-- ═══ FINAL SCREEN ═══ -->
+  <div id="screen-final" class="screen card">
+    <h1>🎉 Fim!</h1>
+    <p class="sub">Sua pontuação final</p>
+    <div style="text-align:center; margin: 1rem 0;">
+      <span style="font-size:3.5rem; font-weight:900; background:linear-gradient(135deg,#c084fc,#818cf8);
+                   -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;"
+        id="p-final-score">0</span>
+      <span style="font-size:1.2rem; color:var(--muted); font-weight:700;"> pts</span>
+    </div>
+    <ul class="scoreboard" id="p-final-scoreboard"></ul>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="sfx.js"></script>
+  <script src="theme.js"></script>
+  <script src="player.js"></script>
+
+</body>
+
+</html>

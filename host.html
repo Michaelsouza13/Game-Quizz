@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game – Host</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      justify-content: flex-start;
+      padding: 1.5rem 1rem;
+    }
+
+    .card {
+      max-width: 720px;
+    }
+
+    /* ── Config Grid ── */
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .btn-kick {
+      background: transparent;
+      border: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+      margin-left: auto;
+    }
+
+    .btn-kick:hover {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+
+    .streak-icon {
+      font-size: 1.1rem;
+      margin-left: 4px;
+      animation: popIn 0.3s;
+    }
+
+    .reactions-bar {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+
+    .btn-react {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 45px;
+      height: 45px;
+      font-size: 1.4rem;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.1s;
+    }
+
+    .btn-react:active {
+      transform: scale(0.9);
+    }
+
+    .btn-react:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .floating-emoji {
+      position: fixed;
+      bottom: -50px;
+      font-size: 2.5rem;
+      animation: floatUpEmoji 2s linear forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    @keyframes floatUpEmoji {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-100vh) scale(1.5);
+        opacity: 0;
+      }
+    }
+
+    .points-anim {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3rem;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      animation: floatUpFade 2s forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    @keyframes floatUpFade {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.5);
+      }
+
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -60%) scale(1.2);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -100%) scale(1);
+      }
+    }
+
+    .config-item label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .config-item select,
+    .config-item input[type="number"] {
+      margin-bottom: 0;
+    }
+
+    .config-full {
+      grid-column: 1 / -1;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.85rem 1.1rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    select:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25);
+    }
+
+    select option {
+      background: #1a1030;
+      color: var(--text);
+    }
+
+    /* ── Question Editor ── */
+    .editor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      padding: 0.7rem 0.9rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 0.8rem 0 0;
+      transition: background 0.2s;
+    }
+
+    .editor-header:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .editor-header-left {
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .editor-chevron {
+      font-size: 0.8rem;
+      transition: transform 0.25s;
+    }
+
+    .editor-chevron.open {
+      transform: rotate(180deg);
+    }
+
+    .editor-panel {
+      display: none;
+      margin-top: 0.6rem;
+    }
+
+    .editor-panel.open {
+      display: block;
+    }
+
+    .q-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.7rem;
+      animation: popIn 0.2s ease;
+    }
+
+    .q-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+    }
+
+    .q-card-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+
+    .btn-del-q {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 8px;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.8rem;
+      color: #f87171;
+      cursor: pointer;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+
+    .btn-del-q:hover {
+      background: rgba(239, 68, 68, 0.35);
+    }
+
+    .opt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin: 0.4rem 0;
+    }
+
+    .opt-grid input {
+      font-size: 0.9rem;
+      padding: 0.55rem 0.8rem;
+      margin-bottom: 0;
+    }
+
+    .opt-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+
+    .correct-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.3rem;
+    }
+
+    .correct-row label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .correct-row select {
+      font-size: 0.85rem;
+      padding: 0.45rem 0.7rem;
+    }
+
+    .editor-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.7rem;
+    }
+
+    .btn-sm {
+      padding: 0.6rem 0.5rem;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .btn-sm:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .import-label {
+      cursor: pointer;
+    }
+
+    /* ── Lobby ── */
+    .lobby-top {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .qr-wrap {
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Music floating controls ── */
+    .music-float {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 99;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .music-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 50%;
+      width: 46px;
+      height: 46px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .music-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(1.08);
+    }
+
+    .music-track-select {
+      background: rgba(20, 10, 40, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.35rem 0.5rem;
+      outline: none;
+      cursor: pointer;
+      max-width: 140px;
+    }
+
+    .music-track-select option {
+      background: #1a1030;
+    }
+
+    /* ── Question screen ── */
+    #q-counter {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Unified answer cards (letter + text + count) */
+    .host-ans-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .host-ans-card {
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      border: 2px solid transparent;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .host-ans-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.15);
+      z-index: 0;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .host-ans-letter,
+    .host-ans-text,
+    .host-ans-count {
+      position: relative;
+      z-index: 1;
+    }
+
+    .host-ans-card[data-letter="A"] {
+      background: rgba(229, 39, 30, 0.18);
+      border-color: rgba(229, 39, 30, 0.45);
+    }
+
+    .host-ans-card[data-letter="B"] {
+      background: rgba(21, 101, 192, 0.18);
+      border-color: rgba(21, 101, 192, 0.45);
+    }
+
+    .host-ans-card[data-letter="C"] {
+      background: rgba(46, 125, 50, 0.18);
+      border-color: rgba(46, 125, 50, 0.45);
+    }
+
+    .host-ans-card[data-letter="D"] {
+      background: rgba(230, 81, 0, 0.18);
+      border-color: rgba(230, 81, 0, 0.45);
+    }
+
+    .host-ans-card.correct {
+      border-color: #4ade80 !important;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.3);
+    }
+
+    .host-ans-letter {
+      font-size: 1.25rem;
+      font-weight: 900;
+      min-width: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .host-ans-text {
+      flex: 1;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .host-ans-count {
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 8px;
+      padding: 0.2rem 0.65rem;
+      font-size: 1rem;
+      font-weight: 900;
+      min-width: 2rem;
+      text-align: center;
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+
+    .host-ans-count.bump {
+      transform: scale(1.25);
+    }
+
+    .game-title {
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .player-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .player-list .p-avatar {
+      font-size: 1.2rem;
+    }
+
+    .scoreboard li .rank {
+      min-width: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    @media (max-width: 500px) {
+      .config-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .lobby-top {
+        flex-direction: column;
+      }
+
+      .editor-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── QR Lightbox ── -->
+  <div class="qr-lightbox" id="qr-lightbox">
+    <img id="qr-lightbox-img" src="" alt="QR Ampliado" />
+  </div>
+
+  <!-- ── Floating music controls ── -->
+  <div class="music-float">
+    <button class="music-btn" id="btn-theme" title="Alternar Modo Escuro/Claro">☀️</button>
+    <select class="music-track-select" id="music-track-select" title="Selecionar trilha"></select>
+    <button class="music-btn" id="btn-music" title="Tocar música">🎵</button>
+  </div>
+  <audio id="bg-music" loop></audio>
+
+  <!-- ═══ CONFIG SCREEN ═══ -->
+  <div id="screen-config" class="screen active card">
+    <p class="game-title">🎮 Quiz Game</p>
+    <h1>Configurações</h1>
+    <p class="sub">Ajuste a partida antes de começar</p>
+
+    <div class="config-grid">
+      <div class="config-item config-full">
+        <label>🏷️ Tema / Fonte das Perguntas</label>
+        <select id="cfg-theme">
+          <option value="all">Local: Todas as Perguntas (Misturadas)</option>
+          <option value="api_any">API: Aleatórias (Tryvia API - PT-BR)</option>
+          <option value="api_9">API: Conhecimentos Gerais</option>
+          <option value="api_11">API: Filmes</option>
+          <option value="api_21">API: Esportes</option>
+          <option value="api_22">API: Geografia</option>
+          <option value="api_23">API: História</option>
+          <option value="api_20">API: Mitologia</option>
+          <option value="api_27">API: Animais</option>
+          <option value="api_15">API: Videogame</option>
+          <option value="api_31">API: Anime e Mangá</option>
+        </select>
+      </div>
+      <div class="config-item">
+        <label>🔥 Dificuldade (Somente API)</label>
+        <select id="cfg-difficulty">
+          <option value="any">Qualquer Dificuldade</option>
+          <option value="easy">Fácil</option>
+          <option value="medium">Média</option>
+          <option value="hard">Difícil</option>
+        </select>
+      </div>
+      <div class="config-item">
+        <label>⏱ Tempo por pergunta</label>
+        <input type="number" id="cfg-time" value="20" min="5" max="120" />
+      </div>
+      <div class="config-item">
+        <label>🏆 Pontos por acerto</label>
+        <input type="number" id="cfg-points" value="100" min="10" max="1000" step="10" />
+      </div>
+      <div class="config-item">
+        <label>🔀 Embaralhar perguntas</label>
+        <select id="cfg-shuffle">
+          <option value="no">Não</option>
+          <option value="yes">Sim</option>
+        </select>
+      </div>
+      <div class="config-item">
+        <label>📋 Nº de perguntas</label>
+        <select id="cfg-qcount">
+          <option value="all">Todas</option>
+          <option value="3">3</option>
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+          <option value="20" selected>20</option>
+        </select>
+      </div>
+      <div class="config-item config-full">
+        <label>👁 Mostrar texto das respostas no celular</label>
+        <select id="cfg-hide-answers">
+          <option value="show">Sim — mostrar A, B, C, D com texto</option>
+          <option value="hide">Não — mostrar só as letras (A, B, C, D)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ── Question Editor ── -->
+    <div class="editor-header" id="editor-header">
+      <span class="editor-header-left">✏️ Editar Perguntas <span id="q-edit-count"
+          style="color:var(--accent2);">10</span></span>
+      <span class="editor-chevron" id="editor-chevron">▼</span>
+    </div>
+    <div class="editor-panel" id="editor-panel">
+      <div id="questions-container"></div>
+      <div class="editor-actions">
+        <button class="btn-sm" id="btn-add-q">➕ Adicionar</button>
+        <button class="btn-sm" id="btn-export-json">📤 Exportar JSON</button>
+        <label class="btn-sm import-label">
+          📥 Importar JSON
+          <input type="file" id="import-json-input" accept=".json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+
+    <hr class="divider" />
+    <button class="btn btn-primary" id="btn-go-lobby">▶ Criar Sala</button>
+  </div>
+
+  <!-- ═══ LOBBY SCREEN ═══ -->
+  <div id="screen-lobby" class="screen card">
+    <p class="game-title">🎮 Quiz Game</p>
+    <h1>Host</h1>
+    <p class="sub">Compartilhe o PIN ou QR Code com os jogadores</p>
+    <div class="lobby-top">
+      <div class="pin-box" style="margin:0; flex:1; min-width:200px;">
+        <div class="label">PIN DO JOGO</div>
+        <div class="pin-value" id="pin-display">----</div>
+      </div>
+      <div class="qr-wrap" id="qr-wrap"></div>
+    </div>
+    <hr class="divider" />
+    <h3>Jogadores conectados <span class="count-badge" id="player-count">0</span></h3>
+    <ul class="player-list" id="player-list"></ul>
+    <hr class="divider" />
+    <button class="btn btn-primary" id="btn-start" disabled>▶ Iniciar Jogo</button>
+    <p class="sub" style="margin-top:0.6rem; font-size:0.8rem;">Aguarde ao menos 1 jogador para iniciar.</p>
+  </div>
+
+  <!-- ═══ QUESTION SCREEN ═══ -->
+  <div id="screen-question" class="screen card">
+    <p id="q-counter">Pergunta 1 / 5</p>
+    <div class="timer-wrap">
+      <div class="timer-label" id="timer-label">⏱ 20s</div>
+      <div class="timer-bar-bg">
+        <div class="timer-bar" id="timer-bar" style="width:100%"></div>
+      </div>
+    </div>
+    <div class="question-text" id="q-text">Carregando pergunta...</div>
+    <!-- Unified answer cards: letter + text + live count -->
+    <div class="host-ans-grid" id="host-ans-grid"></div>
+    <button class="btn btn-primary" id="btn-next" style="margin-top:1.2rem;">⏭ Próxima</button>
+  </div>
+
+
+  <!-- ═══ RESULTS SCREEN ═══ -->
+  <div id="screen-results" class="screen card">
+    <h1>🏆 Placar</h1>
+    <ul class="scoreboard" id="scoreboard"></ul>
+    <hr class="divider" />
+    <button class="btn btn-primary" id="btn-continue">⏭ Próxima Pergunta</button>
+    <button class="btn btn-outline" id="btn-end-game" style="margin-top:0.5rem;">⏹ Encerrar Jogo</button>
+  </div>
+
+  <!-- ═══ FINAL SCREEN ═══ -->
+  <div id="screen-final" class="screen card">
+    <h1>🎉 Fim de Jogo!</h1>
+    <p class="sub">Resultado final</p>
+    <!-- Podium for top 3 -->
+    <div class="podium-wrap" id="podium-wrap"></div>
+    <!-- Others -->
+    <ul class="scoreboard" id="final-scoreboard-others"></ul>
+    <button class="btn btn-primary" id="btn-new-game" style="margin-top:1rem;">🔄 Novo Jogo</button>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="sfx.js"></script>
+  <script src="theme.js"></script>
+  <script src="host.js"></script>
+
+</body>
+
+</html>
